@@ -24,10 +24,6 @@
             --btn-border: #2e4268;
             --btn-text: #f8fafc;
 
-            --ticker-bg: #070d19;
-            --ticker-border: rgba(250, 204, 21, 0.38);
-            --ticker-text: #fde047;
-
             --hud-accent: #facc15;
             --hud-accent-glow: rgba(250, 204, 21, 0.58);
             --hud-ring: rgba(250, 204, 21, 0.72);
@@ -293,53 +289,6 @@
         }
 
         .ctrl-icon { font-size: 15px; line-height: 1; display: inline-flex; align-items: center; }
-
-        /* ==========================================================================
-           MATCH STATUS TICKER STRIP
-           ========================================================================== */
-        .status-ticker {
-            flex: 0 0 auto;
-            width: 100%;
-            background: var(--ticker-bg);
-            border-bottom: 1.5px solid var(--ticker-border);
-            padding: 5px 14px;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            gap: 10px;
-            z-index: 75;
-            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.25);
-        }
-
-        .ticker-stripes {
-            width: 26px;
-            height: 12px;
-            border-radius: 3px;
-            border: 1.5px solid rgba(255, 255, 255, 0.85);
-            flex-shrink: 0;
-            background: repeating-linear-gradient(90deg, #000 0px, #000 4.5px, #fff 4.5px, #fff 9px);
-        }
-
-        .setpiece-pill {
-            font-size: 11px;
-            font-weight: 900;
-            letter-spacing: 0.08em;
-            padding: 2px 9px;
-            border-radius: 999px;
-            text-transform: uppercase;
-            flex-shrink: 0;
-        }
-        .setpiece-pill.pk { background: #22c55e; color: #052e16; }
-        .setpiece-pill.fk { background: #38bdf8; color: #082f49; }
-
-        #banner-text {
-            font-size: 12.5px;
-            font-weight: 900;
-            letter-spacing: 0.08em;
-            text-transform: uppercase;
-            color: var(--ticker-text);
-            text-align: center;
-        }
 
         /* ==========================================================================
            3D STADIUM ARENA CONTAINER + 2D SWIPE OVERLAY
@@ -1137,31 +1086,6 @@
             #btn-toggle-fullscreen {
                 display: none;
             }
-
-            .status-ticker {
-                padding: 2px 8px;
-                gap: 6px;
-                min-height: 24px;
-            }
-
-            body.immersive-fullscreen .status-ticker {
-                display: none;
-            }
-
-            .ticker-stripes { display: none; }
-
-            .setpiece-pill {
-                font-size: 9.5px;
-                padding: 1px 6px;
-            }
-
-            #banner-text {
-                font-size: 10px;
-                white-space: nowrap;
-                overflow: hidden;
-                text-overflow: ellipsis;
-                letter-spacing: 0.04em;
-            }
         }
 
         @media (max-width: 640px) {
@@ -1321,16 +1245,6 @@
             </div>
         </div>
     </header>
-
-    <!-- ======================================================================
-         MATCH STATUS TICKER STRIP
-         ====================================================================== -->
-    <div class="status-ticker" role="status" aria-live="polite">
-        <span class="ticker-stripes" aria-hidden="true"></span>
-        <span id="setpiece-badge" class="setpiece-pill pk">PENALTY</span>
-        <span id="banner-text">ST. JAMES' PARK — 3D AERIAL DRONE APPROACH TO THE GALLOWGATE END...</span>
-        <span class="ticker-stripes" aria-hidden="true"></span>
-    </div>
 
     <!-- ======================================================================
          3D STADIUM ARENA (THREE.JS WEBGL CANVAS + SWIPE TRAIL + PROJECTED HUD)
@@ -1779,8 +1693,6 @@
         const scoreNewcastleEl = document.getElementById('val-score-newcastle');
         const scoreManUtdEl = document.getElementById('val-score-manutd');
         const streakEl = document.getElementById('val-streak');
-        const setpieceBadge = document.getElementById('setpiece-badge');
-        const bannerText = document.getElementById('banner-text');
 
         const modeSelect = document.getElementById('select-mode');
         const difficultySelect = document.getElementById('select-difficulty');
@@ -3356,9 +3268,6 @@
                 currentScenario.ballPos.set(0, 0.22, 11.0);
                 currentScenario.wallCount = 0;
 
-                setpieceBadge.textContent = 'PENALTY • 12 YDS';
-                setpieceBadge.className = 'setpiece-pill pk';
-                bannerText.textContent = "PENALTY KICK • 12 YARDS — SWIPE UP FROM BALL OR TAP A GOAL ZONE!";
                 sprayArcMesh.visible = false;
                 wallPlayers.forEach(p => p.visible = false);
             } else {
@@ -3374,10 +3283,6 @@
                 currentScenario.yards = spot.yards;
                 currentScenario.ballPos.set(spot.x, 0.22, spot.z);
                 currentScenario.wallCount = spot.wallCount;
-
-                setpieceBadge.textContent = `FREE KICK • ${spot.yards} YDS`;
-                setpieceBadge.className = 'setpiece-pill fk';
-                bannerText.textContent = `FREE KICK • ${spot.yards} YARDS • ${spot.label} — SWIPE & CURVE OVER THE WALL!`;
 
                 sprayArcMesh.position.set(spot.x, 0.02, spot.z);
                 sprayArcMesh.visible = true;
@@ -3574,7 +3479,6 @@
             btnSkipIntro.classList.remove('hidden');
             aimPreviewLine.visible = false;
 
-            bannerText.textContent = "ST. JAMES' PARK — 3D AERIAL DRONE APPROACH TO THE GALLOWGATE END...";
             playSoundDroneIntro();
         }
 
@@ -3605,10 +3509,6 @@
             });
 
             clipPreloader.schedule(120);
-
-            bannerText.textContent = currentScenario.type === 'penalty'
-                ? "PENALTY KICK • 12 YARDS — SWIPE UP FROM BALL OR TAP A GOAL ZONE!"
-                : `FREE KICK • ${currentScenario.yards} YARDS • ${currentScenario.label} — SWIPE & CURVE OVER THE WALL!`;
         }
 
         /* ======================================================================
@@ -3856,9 +3756,6 @@
             });
 
             arenaContainer.classList.add('runup-cinema');
-            bannerText.textContent = currentScenario.type === 'freekick'
-                ? "HERE COMES THE RUN-UP... WHIPPING IT OVER THE WALL!"
-                : "STEADYING THE BREATH... HERE COMES THE RUN-UP!";
             playSoundRunupSwell();
 
             setTimeout(() => {
@@ -4061,11 +3958,6 @@
                 if (streakEl) streakEl.textContent = streak;
                 crowdCelebrateStart = performance.now();
                 crowdCelebrateUntil = crowdCelebrateStart + 3800;
-                if (bannerText) {
-                    bannerText.textContent = currentScenario.type === 'freekick'
-                        ? "⚽ WORLD-CLASS FREE KICK! TOP BINS AT ST. JAMES' PARK!"
-                        : "⚽ GOOOAL FOR NEWCASTLE! WHAT A STRIKE!";
-                }
 
                 netRipple.active = true;
                 netRipple.startTime = performance.now();
@@ -4110,12 +4002,6 @@
                 streak = 0;
                 if (scoreManUtdEl) scoreManUtdEl.textContent = scoreManUtd;
                 if (streakEl) streakEl.textContent = streak;
-
-                if (bannerText) {
-                    bannerText.textContent = isMiss
-                        ? "😬 JUST OFF TARGET! SWIPE CLEANLY TOWARD THE CORNERS!"
-                        : "🧤 SAVED! THE MANCHESTER UNITED KEEPER GOT A HAND TO IT!";
-                }
 
                 playSoundSave();
                 playSoundWhistle();
