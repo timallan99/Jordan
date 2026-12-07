@@ -866,10 +866,127 @@
             gap: 12px;
             cursor: pointer;
             box-shadow: 0 0 34px rgba(34, 197, 94, 0.65), 0 8px 20px rgba(0, 0, 0, 0.45);
-            transition: transform 0.16s ease, box-shadow 0.16s ease;
+            transition: transform 0.16s ease, box-shadow 0.16s ease, opacity 0.16s ease;
         }
         .btn-modal-next:hover { transform: scale(1.05); background: linear-gradient(180deg, #4ade80 0%, #22c55e 100%); }
         .btn-modal-next:active { transform: scale(0.96); }
+
+        /* ==========================================================================
+           FULL-VIEWPORT GOAL VIDEO REWARD OVERRIDES
+           ========================================================================== */
+        .result-modal.is-goal-fullscreen {
+            padding: 0;
+            background: #000000;
+            backdrop-filter: none;
+            -webkit-backdrop-filter: none;
+            overflow: hidden;
+        }
+
+        .result-modal.is-goal-fullscreen .modal-card {
+            width: 100vw;
+            height: 100vh;
+            height: 100dvh;
+            max-width: none;
+            margin: 0;
+            gap: 0;
+            position: relative;
+        }
+
+        .result-modal.is-goal-fullscreen .video-frame {
+            position: absolute;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            max-width: none;
+            aspect-ratio: auto;
+            border: none;
+            border-radius: 0;
+            box-shadow: none;
+            background: #000000;
+        }
+
+        .result-modal.is-goal-fullscreen #goal-video {
+            width: 100%;
+            height: 100%;
+            object-fit: contain;
+            background: #000000;
+        }
+
+        .result-modal.is-goal-fullscreen #modal-banner {
+            position: absolute;
+            top: max(14px, env(safe-area-inset-top));
+            left: max(14px, env(safe-area-inset-left));
+            z-index: 20;
+            width: auto;
+            max-width: min(68vw, 440px);
+            flex-direction: row;
+            align-items: center;
+            gap: 8px;
+            padding: 6px 13px;
+            border-radius: 999px;
+            background: rgba(5, 10, 20, 0.62);
+            border: 1px solid rgba(250, 204, 21, 0.42);
+            backdrop-filter: blur(6px);
+            -webkit-backdrop-filter: blur(6px);
+            pointer-events: none;
+            text-align: left;
+        }
+
+        .result-modal.is-goal-fullscreen .modal-title-goal {
+            font-size: clamp(11px, 1.4vw, 13px);
+            letter-spacing: 0.08em;
+            color: #4ade80;
+            text-shadow: none;
+            white-space: nowrap;
+            flex-shrink: 0;
+        }
+
+        .result-modal.is-goal-fullscreen .modal-subtitle-box {
+            justify-content: flex-start;
+            gap: 0;
+            min-width: 0;
+        }
+
+        .result-modal.is-goal-fullscreen .modal-subtitle-goal {
+            font-size: clamp(11px, 1.4vw, 13px);
+            font-weight: 700;
+            color: #f8fafc;
+            background: transparent;
+            border: none;
+            padding: 0;
+            border-radius: 0;
+            box-shadow: none;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            max-width: 100%;
+        }
+
+        .result-modal.is-goal-fullscreen .modal-clip-badge {
+            display: none;
+        }
+
+        .result-modal.is-goal-fullscreen .modal-actions {
+            position: absolute;
+            right: max(18px, env(safe-area-inset-right));
+            bottom: max(18px, env(safe-area-inset-bottom));
+            z-index: 25;
+            width: auto;
+            margin-top: 0;
+        }
+
+        .result-modal.is-goal-fullscreen .btn-modal-next {
+            min-height: 54px;
+            padding: 10px 26px;
+            font-size: clamp(15px, 2vw, 19px);
+            border-width: 3px;
+            opacity: 0.94;
+            box-shadow: 0 8px 28px rgba(0, 0, 0, 0.7), 0 0 22px rgba(34, 197, 94, 0.5);
+        }
+
+        .result-modal.is-goal-fullscreen .btn-modal-next:hover {
+            opacity: 1;
+        }
 
         @media (max-width: 1080px) {
             .btn-text-desktop { display: none; }
@@ -3169,6 +3286,7 @@
         function startDroneIntro() {
             kickSequenceId++;
             resultModal.classList.add('hidden');
+            resultModal.classList.remove('is-goal-fullscreen');
             pitchNextKickBtn.classList.add('hidden');
             try { goalVideo.pause(); goalVideo.currentTime = 0; } catch (e) {}
 
@@ -3272,9 +3390,9 @@
                 btn.style.pointerEvents = 'auto';
                 btn.style.opacity = '1';
                 btn.classList.remove('target-locked');
+            });
 
             clipPreloader.schedule(120);
-            });
 
             bannerText.textContent = currentScenario.type === 'penalty'
                 ? "PENALTY KICK • 12 YARDS — SWIPE UP FROM BALL OR TAP A GOAL ZONE!"
@@ -3747,9 +3865,9 @@
                 fireConfettiCelebration();
 
                 const pickedClip = clipPreloader.consumeNextClip();
-                modalTitle.textContent = "GOAL FOR NEWCASTLE!";
+                modalTitle.textContent = "GOAL!";
                 modalTitle.className = "modal-title-goal";
-                modalSubtitle.textContent = `🎉 ${pickedClip.title}`;
+                modalSubtitle.textContent = pickedClip.title;
                 modalSubtitle.className = "modal-subtitle-goal";
                 modalClipBadge.textContent = `Highlight: ${pickedClip.file}`;
                 videoFrame.classList.remove('frame-save');
@@ -3793,6 +3911,7 @@
         }
 
        function openResultModal(hasGoal, clipFilename, isMiss = false) {
+            resultModal.classList.toggle('is-goal-fullscreen', Boolean(hasGoal && clipFilename));
             resultModal.classList.remove('hidden');
             if (hasGoal && clipFilename) {
                 if (clipPreloader.hasFailed(clipFilename)) {
@@ -3838,6 +3957,7 @@
             kickSequenceId++;
             kickCount++;
             resultModal.classList.add('hidden');
+            resultModal.classList.remove('is-goal-fullscreen');
             pitchNextKickBtn.classList.add('hidden');
             arenaContainer.classList.remove('runup-cinema');
             try { goalVideo.pause(); goalVideo.currentTime = 0; } catch (e) {}
@@ -4189,12 +4309,6 @@
             });
             btn.addEventListener('blur', () => {
                 povVignetteLens.classList.remove('focus-aiming');
-                camCtrl.targetLookX = 0;
-                camCtrl.targetLookY = 0;
-                camCtrl.targetLookRoll = 0;
-                aimPreviewLine.visible = false;
-            });
-            btn.addEventListener('blur', () => {
                 camCtrl.targetLookX = 0;
                 camCtrl.targetLookY = 0;
                 camCtrl.targetLookRoll = 0;
