@@ -1194,17 +1194,204 @@
                 desc: "Boy Realises He's Taller Than Everyone Else, And Becomes A Man"
             }
         ];
-        let lastClipIndex = -1;
+        const clipPreloader = (() => {
+            const PRELOAD_AHEAD = (navigator.connection && navigator.connection.saveData) ? 1 : 3;
+            const MAX_CACHED_BLOBS = 4;
+            const CAN_FETCH_BLOB = window.location.protocol === 'http:' || window.location.protocol === 'https:';
 
-        function getRandomHighlightClip() {
-            const available = [];
-            for (let i = 0; i < HIGHLIGHT_CLIPS.length; i++) {
-                if (i !== lastClipIndex) available.push(i);
+            const upcomingQueue = [];
+            const blobCache = new Map(); // filename -> blobUrl (insertion order = LRU/FIFO)
+            const failedFiles = new Set();
+
+            let lastQueuedIndex = -1;
+            let stagedClipFile = null;
+            let activePlayingFile = null;
+            let isPumping = false;
+            let retryTimer = null;
+
+            function runWhenIdle(fn) {
+                if (typeof window.requestIdleCallback === 'function') {
+                    window.requestIdleCallback(fn, { timeout: 1000 });
+                } else {
+                    setTimeout(fn, 140);
+                }
             }
-            const pickedIndex = available[Math.floor(Math.random() * available.length)] ?? 0;
-            lastClipIndex = pickedIndex;
-            return HIGHLIGHT_CLIPS[pickedIndex];
-        }
+
+            function refillQueue() {
+                while (upcomingQueue.length < PRELOAD_AHEAD + 2) {
+                    const bag = HIGHLIGHT_CLIPS.map((_, i) => i);
+                    for (let i = bag.length - 1; i > 0; i--) {
+                        const j = Math.floor(Math.random() * (i + 1));
+                        [bag[i], bag[j]] = [bag[j], bag[i]];
+                    }
+                    // Avoid back-to-back repeat across bag boundaries
+                    if (bag.length > 1 && bag[0] === lastQueuedIndex) {
+                        [bag[0], bag[1]] = [bag[1], bag[0]];
+                    }
+                    bag.forEach(idx => upcomingQueue.push(idx));
+                    lastQueuedIndex = bag[bag.length - 1];
+                }
+            }
+
+            function isSafeToPreload() {
+                if (typeof camCtrl === 'undefined') return false;
+                if (camCtrl.mode === 'runup' || camCtrl.mode === 'flight') return false;
+                if (isIntroPlaying && kickCount === 0) return false; // Keep initial load & first intro at 60fps
+                if (!resultModal.classList.contains('hidden')) return false;
+                return true;
+            }
+
+            function evictOldBlobs() {
+                if (blobCache.size <= MAX_CACHED_BLOBS) return;
+                const protectedFiles = new Set([stagedClipFile, activePlayingFile]);
+                for (let i = 0; i < Math.min(PRELOAD_AHEAD, upcomingQueue.length); i++) {
+                    protectedFiles.add(HIGHLIGHT_CLIPS[upcomingQueue[i]].file);
+                }
+                for (const [file, url] of blobCache.entries()) {
+                    if (blobCache.size <= MAX_CACHED_BLOBS) break;
+                    if (!protectedFiles.has(file)) {
+                        URL.revokeObjectURL(url);
+                        blobCache.delete(file);
+                    }
+                }
+            }
+
+            function stageNextInVideoElement() {
+                if (!isSafeToPreload()) return;
+                refillQueue();
+                const nextClip = HIGHLIGHT_CLIPS[upcomingQueue[0]];
+                if (!nextClip || failedFiles.has(nextClip.file)) return;
+                if (stagedClipFile === nextClip.file) return;
+
+                const srcUrl = blobCache.get(nextClip.file) || (!CAN_FETCH_BLOB ? nextClip.file : null);
+                if (!srcUrl) return; // Wait until background fetch finishes before touching <video>
+
+                stagedClipFile = nextClip.file;
+                goalVideo.preload = 'auto';
+                goalVideo.src = srcUrl;
+                goalVideo.load();
+            }
+
+            async function pumpQueue() {
+                if (isPumping) return;
+                if (!isSafeToPreload()) {
+                    schedule(650);
+                    return;
+                }
+
+                isPumping = true;
+                try {
+                    refillQueue();
+
+                    if (!CAN_FETCH_BLOB) {
+                        // Local file:// fallback: just pre-buffer the single next clip directly
+                        stageNextInVideoElement();
+                        return;
+                    }
+
+                    // Fetch up to PRELOAD_AHEAD clips sequentially, yielding between each
+                    for (let i = 0; i < PRELOAD_AHEAD; i++) {
+                        if (!isSafeToPreload()) {
+                            schedule(750);
+                            return;
+                        }
+                        const clip = HIGHLIGHT_CLIPS[upcomingQueue[i]];
+                        if (!clip || failedFiles.has(clip.file)) continue;
+
+                        if (!blobCache.has(clip.file)) {
+                            try {
+                                const res = await fetch(clip.file, { cache: 'force-cache' });
+                                if (!res.ok) throw new Error(`HTTP ${res.status}`);
+                                const blob = await res.blob();
+                                const blobUrl = URL.createObjectURL(blob);
+                                blobCache.set(clip.file, blobUrl);
+                                evictOldBlobs();
+                            } catch (err) {
+                                failedFiles.add(clip.file);
+                                continue;
+                            }
+                        }
+
+                        // As soon as the immediate next clip is in RAM, stage it into <video> when idle
+                        if (i === 0) {
+                            await new Promise(resolve => runWhenIdle(() => {
+                                stageNextInVideoElement();
+                                resolve();
+                            }));
+                        }
+
+                        // Brief pause between downloads so bandwidth & memory stay calm
+                        await new Promise(resolve => setTimeout(resolve, 350));
+                    }
+
+                    // Ensure the immediate next clip is staged if it was already cached
+                    runWhenIdle(() => stageNextInVideoElement());
+                } finally {
+                    isPumping = false;
+                }
+            }
+
+            function schedule(delayMs = 180) {
+                clearTimeout(retryTimer);
+                retryTimer = setTimeout(() => {
+                    runWhenIdle(() => pumpQueue());
+                }, delayMs);
+            }
+
+            function consumeNextClip() {
+                refillQueue();
+                const idx = upcomingQueue.shift();
+                refillQueue();
+                const clip = HIGHLIGHT_CLIPS[idx];
+                activePlayingFile = clip.file;
+                return clip;
+            }
+
+            function getPlayableUrl(file) {
+                return blobCache.get(file) || file;
+            }
+
+            function isStaged(file) {
+                return stagedClipFile === file;
+            }
+
+            function hasFailed(file) {
+                return failedFiles.has(file);
+            }
+
+            function handleVideoError() {
+                const isModalOpen = !resultModal.classList.contains('hidden');
+                if (isModalOpen) {
+                    if (activePlayingFile) failedFiles.add(activePlayingFile);
+                    goalVideo.classList.add('hidden');
+                    videoFallback.classList.remove('hidden');
+                } else if (stagedClipFile) {
+                    // Silent background preload failure (e.g., missing file) — don't disrupt gameplay
+                    failedFiles.add(stagedClipFile);
+                    stagedClipFile = null;
+                }
+            }
+
+            function onModalClosed() {
+                if (activePlayingFile && stagedClipFile === activePlayingFile) {
+                    stagedClipFile = null;
+                }
+                activePlayingFile = null;
+                evictOldBlobs();
+                schedule(250);
+            }
+
+            return {
+                init: () => { refillQueue(); },
+                schedule,
+                consumeNextClip,
+                getPlayableUrl,
+                isStaged,
+                hasFailed,
+                handleVideoError,
+                onModalClosed
+            };
+        })();
 
         /* ======================================================================
            2. GAME STATE & DOM REFERENCES
@@ -3085,6 +3272,8 @@
                 btn.style.pointerEvents = 'auto';
                 btn.style.opacity = '1';
                 btn.classList.remove('target-locked');
+
+            clipPreloader.schedule(120);
             });
 
             bannerText.textContent = currentScenario.type === 'penalty'
@@ -3557,7 +3746,7 @@
                 playSoundWhistle();
                 fireConfettiCelebration();
 
-                const pickedClip = getRandomHighlightClip();
+                const pickedClip = clipPreloader.consumeNextClip();
                 modalTitle.textContent = "GOAL FOR NEWCASTLE!";
                 modalTitle.className = "modal-title-goal";
                 modalSubtitle.textContent = `🎉 ${pickedClip.title}`;
@@ -3603,14 +3792,29 @@
             }
         }
 
-        function openResultModal(hasGoal, clipFilename, isMiss = false) {
+       function openResultModal(hasGoal, clipFilename, isMiss = false) {
             resultModal.classList.remove('hidden');
             if (hasGoal && clipFilename) {
+                if (clipPreloader.hasFailed(clipFilename)) {
+                    goalVideo.classList.add('hidden');
+                    videoFallback.classList.remove('hidden');
+                    return;
+                }
+
                 goalVideo.classList.remove('hidden');
                 videoFallback.classList.add('hidden');
-                videoSource.src = clipFilename;
-                goalVideo.load();
-                goalVideo.currentTime = 0;
+
+                // Only call load() if the clip wasn't already pre-buffered in #goal-video
+                if (!clipPreloader.isStaged(clipFilename)) {
+                    goalVideo.preload = 'auto';
+                    goalVideo.src = clipPreloader.getPlayableUrl(clipFilename);
+                    goalVideo.load();
+                }
+
+                try {
+                    if (goalVideo.currentTime > 0.05) goalVideo.currentTime = 0;
+                } catch (e) {}
+
                 const p = goalVideo.play();
                 if (p !== undefined) {
                     p.catch(() => {
@@ -3628,6 +3832,7 @@
                 fallbackTipFile.innerHTML = "Tap 'NEXT KICK' below to shoot again!";
             }
         }
+                
 
         function resetForNextKick() {
             kickSequenceId++;
@@ -3636,6 +3841,7 @@
             pitchNextKickBtn.classList.add('hidden');
             arenaContainer.classList.remove('runup-cinema');
             try { goalVideo.pause(); goalVideo.currentTime = 0; } catch (e) {}
+            clipPreloader.onModalClosed();
 
             pickNextScenario();
             
@@ -4010,8 +4216,7 @@
         pitchNextKickBtn.addEventListener('click', resetForNextKick);
         goalVideo.addEventListener('ended', resetForNextKick);
         goalVideo.addEventListener('error', () => {
-            goalVideo.classList.add('hidden');
-            videoFallback.classList.remove('hidden');
+            clipPreloader.handleVideoError();
         });
 
         btnSkipIntro.addEventListener('click', (e) => { e.preventDefault(); getAudioContext(); finishDroneIntro(); });
@@ -4130,6 +4335,7 @@
             pickNextScenario();
             applyCrowdProminence();
             startDroneIntro();
+            clipPreloader.init();
             requestAnimationFrame(animate);
         }
 
