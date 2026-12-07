@@ -253,6 +253,7 @@
             justify-content: center;
             gap: 5px;
             cursor: pointer;
+            touch-action: manipulation;
             transition: transform 0.14s ease, background-color 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease;
             box-shadow: 0 2px 6px rgba(0, 0, 0, 0.16);
         }
@@ -266,6 +267,14 @@
             color: #ffffff;
         }
         .ctrl-btn.btn-indigo:hover { background: linear-gradient(180deg, #6366f1 0%, #4f46e5 100%); }
+        .ctrl-btn.btn-indigo.fs-active {
+            background: linear-gradient(180deg, #16a34a 0%, #15803d 100%);
+            border-color: #4ade80;
+            color: #ffffff;
+        }
+        .ctrl-btn.btn-indigo.fs-active:hover {
+            background: linear-gradient(180deg, #22c55e 0%, #16a34a 100%);
+        }
 
         .ctrl-btn.btn-cinema {
             background: linear-gradient(180deg, #0f172a 0%, #1e293b 100%);
@@ -574,10 +583,10 @@
             z-index: 42;
             padding: 6px 15px;
             border-radius: 999px;
-            background: rgba(7, 13, 25, 0.44);
+            background: rgba(7, 13, 25, 0.50);
             border: 1px solid rgba(250, 204, 21, 0.35);
             color: #fef08a;
-            font-size: clamp(9.5px, 1.4vw, 12px);
+            font-size: clamp(8.5px, 2.2vw, 12px);
             font-weight: 800;
             letter-spacing: 0.06em;
             text-transform: uppercase;
@@ -603,7 +612,7 @@
             align-items: stretch;
             border-radius: 10px;
             overflow: hidden;
-            background: rgba(7, 13, 25, 0.48);
+            background: rgba(7, 13, 25, 0.50);
             border: 1px solid rgba(250, 204, 21, 0.35);
             box-shadow: 0 10px 28px rgba(0, 0, 0, 0.42);
             backdrop-filter: blur(8px);
@@ -710,6 +719,7 @@
             align-items: center;
             justify-content: center;
             overflow-y: auto;
+            touch-action: manipulation;
             animation: modalFadeIn 0.2s ease-out;
         }
 
@@ -873,6 +883,10 @@
             justify-content: center;
             gap: 12px;
             cursor: pointer;
+            pointer-events: auto;
+            touch-action: manipulation;
+            position: relative;
+            z-index: 125;
             box-shadow: 0 0 34px rgba(34, 197, 94, 0.65), 0 8px 20px rgba(0, 0, 0, 0.45);
             transition: transform 0.16s ease, box-shadow 0.16s ease, opacity 0.16s ease;
         }
@@ -1065,13 +1079,13 @@
             }
 
             .mobile-quick-actions .ctrl-btn {
-                min-height: 36px;
-                min-width: 36px;
+                min-height: 38px;
+                min-width: 38px;
                 padding: 0 8px;
                 border-radius: 9px;
             }
 
-            #btn-mobile-menu.menu-active {
+            #btn-toggle-settings.menu-active {
                 background: linear-gradient(180deg, #facc15 0%, #eab308 100%);
                 border-color: #ffffff;
                 color: #090f1d;
@@ -1119,7 +1133,8 @@
                 display: inline !important;
             }
 
-            #btn-toggle-sound {
+            #btn-toggle-sound,
+            #btn-toggle-fullscreen {
                 display: none;
             }
 
@@ -1127,6 +1142,10 @@
                 padding: 2px 8px;
                 gap: 6px;
                 min-height: 24px;
+            }
+
+            body.immersive-fullscreen .status-ticker {
+                display: none;
             }
 
             .ticker-stripes { display: none; }
@@ -1220,6 +1239,17 @@
                         <path d="M6,5 L38,5 L38,14 L6,14 Z" fill="#991b1b"/>
                         <text x="22" y="12" fill="#fde047" font-size="6.5" font-weight="900" text-anchor="middle" font-family="system-ui, sans-serif">MUFC</text>
                         <circle cx="22" cy="27" r="7.5" fill="#facc15"/>
+                        <text x="22" y="30.5" fill="#991b1b" font-size="10.5" font-weight="900" text-anchor="middle" font-family="system-ui, sans-serif">1</text>
+                    </svg>
+                    <div class="team-meta">
+                        <span class="team-label">MAN UTD KEEPER</span>
+                        <div class="team-stat-row">
+                            <span class="stat-word">SAVES</span>
+                            <span id="val-score-manutd" class="stat-num">0</span>
+                        </div>
+                    </div>
+                </div>
+
                 <div class="streak-card" aria-label="Goal Streak">
                     <span class="streak-fire-mobile" aria-hidden="true">🔥</span>
                     <div class="streak-meta">
@@ -1234,7 +1264,10 @@
                 <button id="btn-mobile-sound" class="ctrl-btn" type="button" aria-label="Toggle Sound Effects">
                     <span id="mobile-sound-icon" class="ctrl-icon" aria-hidden="true">🔊</span>
                 </button>
-                <button id="btn-mobile-menu" class="ctrl-btn" type="button" aria-expanded="false" aria-controls="toolbar-drawer" aria-label="Open Match Controls">
+                <button id="btn-mobile-fullscreen" class="ctrl-btn btn-indigo" type="button" aria-pressed="false" aria-label="Toggle Full Screen">
+                    <span id="mobile-fs-icon" class="ctrl-icon" aria-hidden="true">⛶</span>
+                </button>
+                <button id="btn-toggle-settings" class="ctrl-btn" type="button" aria-expanded="false" aria-controls="toolbar-drawer" aria-label="Open Match Settings">
                     <span class="ctrl-icon" aria-hidden="true">⚙️</span>
                 </button>
             </div>
@@ -1281,9 +1314,9 @@
                     <span id="crowd-btn-label" class="btn-text-desktop">Crowd: Soft</span>
                 </button>
 
-                <button id="btn-toggle-fullscreen" class="ctrl-btn btn-indigo" type="button" aria-label="Toggle Fullscreen View">
-                    <span class="ctrl-icon" aria-hidden="true">⛶</span>
-                    <span class="btn-text-desktop">Full Screen</span>
+                <button id="btn-toggle-fullscreen" class="ctrl-btn btn-indigo" type="button" aria-pressed="false" aria-label="Toggle Full Screen">
+                    <span id="desktop-fs-icon" class="ctrl-icon" aria-hidden="true">⛶</span>
+                    <span id="desktop-fs-label" class="btn-text-desktop">Full Screen</span>
                 </button>
             </div>
         </div>
@@ -1692,6 +1725,7 @@
         let isIntroPlaying = true;
         let soundEnabled = true;
         let isCrowdDimmed = true; // Default is soft crowd now
+        let wantsFullscreen = true; // Default full-screen mode
         let kickSequenceId = 0;
 
         // Current Set-Piece Scenario
@@ -1755,12 +1789,16 @@
         const soundIcon = document.getElementById('sound-icon');
         const btnMobileSound = document.getElementById('btn-mobile-sound');
         const mobileSoundIcon = document.getElementById('mobile-sound-icon');
-        const btnMobileMenu = document.getElementById('btn-mobile-menu');
+        const btnMobileFullscreen = document.getElementById('btn-mobile-fullscreen');
+        const mobileFsIcon = document.getElementById('mobile-fs-icon');
+        const btnToggleSettings = document.getElementById('btn-toggle-settings');
         const toolbarDrawer = document.getElementById('toolbar-drawer');
         const btnToggleCrowd = document.getElementById('btn-toggle-crowd');
         const crowdIcon = document.getElementById('crowd-icon');
         const crowdBtnLabel = document.getElementById('crowd-btn-label');
         const btnToggleFullscreen = document.getElementById('btn-toggle-fullscreen');
+        const desktopFsIcon = document.getElementById('desktop-fs-icon');
+        const desktopFsLabel = document.getElementById('desktop-fs-label');
 
         const pitchNextKickBtn = document.getElementById('btn-pitch-next-kick');
         const modalNextKickBtn = document.getElementById('btn-modal-next-kick');
@@ -4019,123 +4057,157 @@
             if (outcome === 'goal') {
                 scoreNewcastle++;
                 streak++;
-                scoreNewcastleEl.textContent = scoreNewcastle;
-                streakEl.textContent = streak;
+                if (scoreNewcastleEl) scoreNewcastleEl.textContent = scoreNewcastle;
+                if (streakEl) streakEl.textContent = streak;
                 crowdCelebrateStart = performance.now();
                 crowdCelebrateUntil = crowdCelebrateStart + 3800;
-                bannerText.textContent = currentScenario.type === 'freekick'
-                    ? "⚽ WORLD-CLASS FREE KICK! TOP BINS AT ST. JAMES' PARK!"
-                    : "⚽ GOOOAL FOR NEWCASTLE! WHAT A STRIKE!";
+                if (bannerText) {
+                    bannerText.textContent = currentScenario.type === 'freekick'
+                        ? "⚽ WORLD-CLASS FREE KICK! TOP BINS AT ST. JAMES' PARK!"
+                        : "⚽ GOOOAL FOR NEWCASTLE! WHAT A STRIKE!";
+                }
 
                 netRipple.active = true;
                 netRipple.startTime = performance.now();
                 netRipple.hitLocal.set(activeShot.targetPos.x, activeShot.targetPos.y - 1.22, 0);
 
-                goalFlashOverlay.classList.remove('goal-flashing');
-                void goalFlashOverlay.offsetWidth;
-                goalFlashOverlay.classList.add('goal-flashing');
+                if (goalFlashOverlay) {
+                    goalFlashOverlay.classList.remove('goal-flashing');
+                    void goalFlashOverlay.offsetWidth;
+                    goalFlashOverlay.classList.add('goal-flashing');
+                }
 
                 playSoundGoal();
                 playSoundWhistle();
                 fireConfettiCelebration();
 
                 const pickedClip = clipPreloader.consumeNextClip();
-                modalTitle.textContent = "GOAL!";
-                modalTitle.className = "modal-title-goal";
-                modalSubtitle.textContent = pickedClip.title;
-                modalSubtitle.className = "modal-subtitle-goal";
-                modalClipBadge.textContent = `Highlight: ${pickedClip.file}`;
-                videoFrame.classList.remove('frame-save');
+                if (modalTitle) {
+                    modalTitle.textContent = "GOAL!";
+                    modalTitle.className = "modal-title-goal";
+                }
+                if (modalSubtitle) {
+                    modalSubtitle.textContent = pickedClip.title;
+                    modalSubtitle.className = "modal-subtitle-goal";
+                }
+                if (modalClipBadge) modalClipBadge.textContent = `Highlight: ${pickedClip.file}`;
+                if (videoFrame) videoFrame.classList.remove('frame-save');
 
-                fallbackHighlightTitle.textContent = pickedClip.title;
-                fallbackHighlightDesc.textContent = pickedClip.desc;
-                fallbackTipFile.innerHTML = `Place "<code>${pickedClip.file}</code>" in your GitHub repository next to index.html`;
+                if (fallbackHighlightTitle) fallbackHighlightTitle.textContent = pickedClip.title;
+                if (fallbackHighlightDesc) fallbackHighlightDesc.textContent = pickedClip.desc;
+                if (fallbackTipFile) {
+                    fallbackTipFile.innerHTML = `Place "<code>${pickedClip.file}</code>" in your GitHub repository next to index.html`;
+                }
 
                 setTimeout(() => {
                     if (mySeqId !== kickSequenceId) return;
-                    pitchNextKickBtn.classList.remove('hidden');
+                    if (pitchNextKickBtn) pitchNextKickBtn.classList.remove('hidden');
                     openResultModal(true, pickedClip.file);
                 }, 620);
             } else {
                 const isMiss = outcome === 'miss';
                 if (!isMiss) scoreManUtd++;
                 streak = 0;
-                scoreManUtdEl.textContent = scoreManUtd;
-                streakEl.textContent = streak;
+                if (scoreManUtdEl) scoreManUtdEl.textContent = scoreManUtd;
+                if (streakEl) streakEl.textContent = streak;
 
-                bannerText.textContent = isMiss
-                    ? "😬 JUST OFF TARGET! SWIPE CLEANLY TOWARD THE CORNERS!"
-                    : "🧤 SAVED! THE MANCHESTER UNITED KEEPER GOT A HAND TO IT!";
+                if (bannerText) {
+                    bannerText.textContent = isMiss
+                        ? "😬 JUST OFF TARGET! SWIPE CLEANLY TOWARD THE CORNERS!"
+                        : "🧤 SAVED! THE MANCHESTER UNITED KEEPER GOT A HAND TO IT!";
+                }
 
                 playSoundSave();
                 playSoundWhistle();
 
-                modalTitle.textContent = isMiss ? "OFF TARGET!" : "SAVED BY THE KEEPER!";
-                modalTitle.className = "modal-title-save";
-                modalSubtitle.textContent = isMiss ? "Just past the woodwork — adjust your swipe!" : "The keeper tipped it around the post!";
-                modalSubtitle.className = "modal-subtitle-save";
-                modalClipBadge.textContent = isMiss ? "Close effort!" : "Great save by the Man Utd #1";
-                videoFrame.classList.add('frame-save');
+                if (modalTitle) {
+                    modalTitle.textContent = isMiss ? "OFF TARGET!" : "SAVED BY THE KEEPER!";
+                    modalTitle.className = "modal-title-save";
+                }
+                if (modalSubtitle) {
+                    modalSubtitle.textContent = isMiss ? "Just past the woodwork — adjust your swipe!" : "The keeper tipped it around the post!";
+                    modalSubtitle.className = "modal-subtitle-save";
+                }
+                if (modalClipBadge) modalClipBadge.textContent = isMiss ? "Close effort!" : "Great save by the Man Utd #1";
+                if (videoFrame) videoFrame.classList.add('frame-save');
 
                 setTimeout(() => {
                     if (mySeqId !== kickSequenceId) return;
-                    pitchNextKickBtn.classList.remove('hidden');
+                    if (pitchNextKickBtn) pitchNextKickBtn.classList.remove('hidden');
                     openResultModal(false, null, isMiss);
                 }, 480);
             }
         }
 
        function openResultModal(hasGoal, clipFilename, isMiss = false) {
-            resultModal.classList.toggle('is-goal-fullscreen', Boolean(hasGoal && clipFilename));
+            setMobileDrawer(false);
+            if (!resultModal) return;
+
+            const showFullscreenGoal = Boolean(hasGoal && clipFilename);
+            resultModal.classList.toggle('is-goal-fullscreen', showFullscreenGoal);
             resultModal.classList.remove('hidden');
-            if (hasGoal && clipFilename) {
+
+            if (showFullscreenGoal) {
                 if (clipPreloader.hasFailed(clipFilename)) {
-                    goalVideo.classList.add('hidden');
-                    videoFallback.classList.remove('hidden');
+                    if (goalVideo) goalVideo.classList.add('hidden');
+                    if (videoFallback) videoFallback.classList.remove('hidden');
                     return;
                 }
 
-                goalVideo.classList.remove('hidden');
-                videoFallback.classList.add('hidden');
+                if (goalVideo) goalVideo.classList.remove('hidden');
+                if (videoFallback) videoFallback.classList.add('hidden');
 
                 // Only call load() if the clip wasn't already pre-buffered in #goal-video
-                if (!clipPreloader.isStaged(clipFilename)) {
+                if (goalVideo && !clipPreloader.isStaged(clipFilename)) {
                     goalVideo.preload = 'auto';
                     goalVideo.src = clipPreloader.getPlayableUrl(clipFilename);
                     goalVideo.load();
                 }
 
                 try {
-                    if (goalVideo.currentTime > 0.05) goalVideo.currentTime = 0;
+                    if (goalVideo && goalVideo.currentTime > 0.05) goalVideo.currentTime = 0;
                 } catch (e) {}
 
-                const p = goalVideo.play();
-                if (p !== undefined) {
-                    p.catch(() => {
-                        goalVideo.classList.add('hidden');
-                        videoFallback.classList.remove('hidden');
-                    });
+                if (goalVideo) {
+                    const p = goalVideo.play();
+                    if (p !== undefined) {
+                        p.catch(() => {
+                            goalVideo.classList.add('hidden');
+                            if (videoFallback) videoFallback.classList.remove('hidden');
+                        });
+                    }
                 }
             } else {
-                goalVideo.classList.add('hidden');
-                videoFallback.classList.remove('hidden');
-                fallbackHighlightTitle.textContent = isMiss ? "JUST WIDE OF THE POST!" : "DENIED BY THE KEEPER!";
-                fallbackHighlightDesc.textContent = isMiss
-                    ? "Your swipe drifted just outside the frame. Curve it back inside the post on the next shot!"
-                    : "Great dive by the Manchester United #1. Brush it off and take the next shot!";
-                fallbackTipFile.innerHTML = "Tap 'NEXT KICK' below to shoot again!";
+                resultModal.classList.remove('is-goal-fullscreen');
+                try { if (goalVideo) goalVideo.pause(); } catch (e) {}
+                if (goalVideo) goalVideo.classList.add('hidden');
+                if (videoFallback) videoFallback.classList.remove('hidden');
+                if (fallbackHighlightTitle) {
+                    fallbackHighlightTitle.textContent = isMiss ? "JUST WIDE OF THE POST!" : "DENIED BY THE KEEPER!";
+                }
+                if (fallbackHighlightDesc) {
+                    fallbackHighlightDesc.textContent = isMiss
+                        ? "Your swipe drifted just outside the frame. Curve it back inside the post on the next shot!"
+                        : "Great dive by the Manchester United #1. Brush it off and take the next shot!";
+                }
+                if (fallbackTipFile) {
+                    fallbackTipFile.innerHTML = "Tap 'NEXT KICK' below to shoot again!";
+                }
             }
         }
-                
 
         function resetForNextKick() {
             kickSequenceId++;
             kickCount++;
-            resultModal.classList.add('hidden');
-            resultModal.classList.remove('is-goal-fullscreen');
-            pitchNextKickBtn.classList.add('hidden');
+            activeShot.concluded = false;
+            setMobileDrawer(false);
+            if (resultModal) {
+                resultModal.classList.add('hidden');
+                resultModal.classList.remove('is-goal-fullscreen');
+            }
+            if (pitchNextKickBtn) pitchNextKickBtn.classList.add('hidden');
             arenaContainer.classList.remove('runup-cinema');
-            try { goalVideo.pause(); goalVideo.currentTime = 0; } catch (e) {}
+            try { if (goalVideo) { goalVideo.pause(); goalVideo.currentTime = 0; } } catch (e) {}
             clipPreloader.onModalClosed();
 
             pickNextScenario();
@@ -4345,11 +4417,14 @@
 
                         if (ft >= 1 && !activeShot.concluded) {
                             activeShot.concluded = true;
+                            camCtrl.mode = 'settled';
                             if (activeShot.seqId === kickSequenceId) {
                                 concludeShot(activeShot.outcome, activeShot.seqId);
                             }
                         }
                     }
+                } else if (camCtrl.mode === 'settled') {
+                    // Calm post-shot hold while crowd, flags, and particles continue at 60fps
                 }
 
                 // Real-Time 3D Net Ripple Displacement on Goal
@@ -4503,7 +4578,11 @@
 
         modalNextKickBtn.addEventListener('click', resetForNextKick);
         pitchNextKickBtn.addEventListener('click', resetForNextKick);
-        goalVideo.addEventListener('ended', resetForNextKick);
+        goalVideo.addEventListener('ended', () => {
+            if (!resultModal.classList.contains('hidden') && resultModal.classList.contains('is-goal-fullscreen')) {
+                resetForNextKick();
+            }
+        });
         goalVideo.addEventListener('error', () => {
             clipPreloader.handleVideoError();
         });
@@ -4513,10 +4592,10 @@
         btnToggleCrowd.addEventListener('click', () => { isCrowdDimmed = !isCrowdDimmed; applyCrowdProminence(); });
 
         function setMobileDrawer(open) {
-            if (!toolbarDrawer || !btnMobileMenu) return;
+            if (!toolbarDrawer || !btnToggleSettings) return;
             toolbarDrawer.classList.toggle('drawer-open', open);
-            btnMobileMenu.classList.toggle('menu-active', open);
-            btnMobileMenu.setAttribute('aria-expanded', String(open));
+            btnToggleSettings.classList.toggle('menu-active', open);
+            btnToggleSettings.setAttribute('aria-expanded', String(open));
         }
 
         function toggleSoundState() {
@@ -4529,8 +4608,8 @@
 
         btnToggleSound.addEventListener('click', toggleSoundState);
         if (btnMobileSound) btnMobileSound.addEventListener('click', toggleSoundState);
-        if (btnMobileMenu) {
-            btnMobileMenu.addEventListener('click', (e) => {
+        if (btnToggleSettings) {
+            btnToggleSettings.addEventListener('click', (e) => {
                 e.stopPropagation();
                 const isOpen = toolbarDrawer.classList.contains('drawer-open');
                 setMobileDrawer(!isOpen);
@@ -4545,30 +4624,126 @@
             }
         });
 
-        btnToggleFullscreen.addEventListener('click', () => {
-            setMobileDrawer(false);
-            if (!document.fullscreenElement && !document.webkitFullscreenElement) {
-                if (document.documentElement.requestFullscreen) document.documentElement.requestFullscreen().catch(() => {});
-                else if (document.documentElement.webkitRequestFullscreen) document.documentElement.webkitRequestFullscreen();
-            } else {
-                if (document.exitFullscreen) document.exitFullscreen().catch(() => {});
-                else if (document.webkitExitFullscreen) document.webkitExitFullscreen();
+        /* ======================================================================
+           DEFAULT FULL-SCREEN CONTROLLER (NATIVE API + MOBILE IMMERSIVE FALLBACK)
+           ====================================================================== */
+        function isNativeFullscreen() {
+            return Boolean(document.fullscreenElement || document.webkitFullscreenElement);
+        }
+
+        function isFullscreenActive() {
+            return isNativeFullscreen() || document.body.classList.contains('immersive-fullscreen');
+        }
+
+        function syncFullscreenUi() {
+            const active = isFullscreenActive();
+            const label = active ? 'Exit Full' : 'Full Screen';
+            const icon = active ? '⤡' : '⛶';
+
+            [btnToggleFullscreen, btnMobileFullscreen].forEach((btn) => {
+                if (!btn) return;
+                btn.classList.toggle('fs-active', active);
+                btn.setAttribute('aria-pressed', String(active));
+                btn.setAttribute('aria-label', label);
+                btn.title = label;
+            });
+            if (desktopFsIcon) desktopFsIcon.textContent = icon;
+            if (desktopFsLabel) desktopFsLabel.textContent = label;
+            if (mobileFsIcon) mobileFsIcon.textContent = icon;
+
+            handleResize();
+        }
+
+        function enterFullscreen(fromGesture = false) {
+            const el = document.documentElement;
+            if (isNativeFullscreen()) {
+                syncFullscreenUi();
+                return;
             }
-        });
+            if (el.requestFullscreen) {
+                el.requestFullscreen().then(() => {
+                    document.body.classList.remove('immersive-fullscreen');
+                    syncFullscreenUi();
+                }).catch(() => {
+                    if (fromGesture) {
+                        document.body.classList.add('immersive-fullscreen');
+                        syncFullscreenUi();
+                    }
+                });
+            } else if (el.webkitRequestFullscreen) {
+                try {
+                    el.webkitRequestFullscreen();
+                    syncFullscreenUi();
+                } catch (e) {
+                    if (fromGesture) {
+                        document.body.classList.add('immersive-fullscreen');
+                        syncFullscreenUi();
+                    }
+                }
+            } else if (fromGesture) {
+                document.body.classList.add('immersive-fullscreen');
+                syncFullscreenUi();
+            }
+        }
+
+        function exitFullscreen() {
+            document.body.classList.remove('immersive-fullscreen');
+            if (document.fullscreenElement && document.exitFullscreen) {
+                document.exitFullscreen().catch(() => {}).finally(syncFullscreenUi);
+            } else if (document.webkitFullscreenElement && document.webkitExitFullscreen) {
+                try { document.webkitExitFullscreen(); } catch (e) {}
+                syncFullscreenUi();
+            } else {
+                syncFullscreenUi();
+            }
+        }
+
+        function toggleFullscreenMode(e) {
+            if (e) e.stopPropagation();
+            setMobileDrawer(false);
+            if (isFullscreenActive()) {
+                wantsFullscreen = false;
+                exitFullscreen();
+            } else {
+                wantsFullscreen = true;
+                enterFullscreen(true);
+            }
+        }
+
+        if (btnToggleFullscreen) btnToggleFullscreen.addEventListener('click', toggleFullscreenMode);
+        if (btnMobileFullscreen) btnMobileFullscreen.addEventListener('click', toggleFullscreenMode);
+
+        function handleNativeFullscreenChange() {
+            if (!isNativeFullscreen()) {
+                wantsFullscreen = false;
+                document.body.classList.remove('immersive-fullscreen');
+            }
+            syncFullscreenUi();
+        }
+        document.addEventListener('fullscreenchange', handleNativeFullscreenChange);
+        document.addEventListener('webkitfullscreenchange', handleNativeFullscreenChange);
+
+        function tryAutoFullscreenOnFirstGesture(e) {
+            if (!wantsFullscreen || isFullscreenActive()) return;
+            if (e.target && e.target.closest('#btn-toggle-fullscreen, #btn-mobile-fullscreen')) return;
+            enterFullscreen(true);
+        }
+        document.addEventListener('pointerdown', tryAutoFullscreenOnFirstGesture, { passive: true });
+        document.addEventListener('keydown', tryAutoFullscreenOnFirstGesture, { passive: true });
 
         document.addEventListener('keydown', (e) => {
+            if (e.target && (e.target.tagName === 'SELECT' || e.target.tagName === 'INPUT')) return;
             if (e.key === 'Escape' && toolbarDrawer && toolbarDrawer.classList.contains('drawer-open')) {
                 setMobileDrawer(false);
                 return;
             }
-            if (e.target && (e.target.tagName === 'SELECT' || e.target.tagName === 'INPUT')) return;
             if (isIntroPlaying) {
                 if (e.key === 'Enter' || e.key === ' ' || e.key === 'Escape') {
                     e.preventDefault(); getAudioContext(); finishDroneIntro();
                 }
                 return;
             }
-            if (!resultModal.classList.contains('hidden')) {
+            if (resultModal && !resultModal.classList.contains('hidden')) {
                 if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); resetForNextKick(); }
                 return;
             }
@@ -4659,6 +4834,8 @@
             applyCrowdProminence();
             startDroneIntro();
             clipPreloader.init();
+            if (wantsFullscreen) enterFullscreen(false);
+            syncFullscreenUi();
             requestAnimationFrame(animate);
         }
 
